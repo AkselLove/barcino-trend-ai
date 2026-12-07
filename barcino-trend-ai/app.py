@@ -2,7 +2,9 @@
 from pathlib import Path
 from dataclasses import asdict
 from datetime import date, datetime, timezone
-import csv, io, json, hmac, hashlib
+import csv, io, json, hmac, hashlib, math, random
+import pandas as pd
+import altair as alt
 import streamlit as st
 from openai import OpenAI, APIError
 from rag import (Source,REFUSAL,DEFAULT_MODEL,EMBED_MODEL,RATES,PRICE_DATE,PRICE_URL,
@@ -59,6 +61,155 @@ button:disabled {opacity:.45!important;}
 def setting(key,default=''):
     try:return st.secrets.get(key,default)
     except (FileNotFoundError,st.errors.StreamlitSecretNotFoundError):return default
+
+def synthetic_history():
+    """Fixed-seed teaching simulation, NOT BARCINO records or a fitted demand model.
+
+    Each row is an independent monthly category/colour/channel merchandise cohort.
+    available_units is that cohort's starting stock plus receipts, not an inventory
+    roll-forward. Returned units are assumed fully refunded and resalable; figures
+    exclude VAT, logistics, payroll, markdown accounting and return processing costs.
+    """
+    rng=random.Random(2741)
+    categories={
+        'Denim':(720,59.,24.,.14), 'Knitwear':(580,49.,19.,.10),
+        'Outerwear':(360,109.,47.,.11), 'Dresses':(480,69.,27.,.18),
+        'Footwear':(420,79.,34.,.16), 'Accessories':(520,29.,10.,.06)}
+    colours={'Black':.34,'Ecru':.27,'Blue':.23,'Olive':.16}
+    rows=[]
+    for year in range(2023,2027):
+        for month in range(1,13):
+            if year==2026 and month>11:continue
+            for category,(base,price,cost,return_base) in categories.items():
+                winter=(1+math.cos((month-1)*math.pi/6))/2
+                seasonal=(.65+1.05*winter) if category in ['Knitwear','Outerwear'] else (1.45-.7*winter if category=='Dresses' else .95+.12*math.sin(month*math.pi/6))
+                for colour,weight in colours.items():
+                    # Intentionally planted demo patterns, not discovered fashion facts.
+                    direction=(1+.12*(year-2023)) if colour=='Olive' else (1-.055*(year-2023) if colour=='Blue' else 1.)
+                    for channel in ['Online','Stores']:
+                        growth=1+.07*(year-2023)
+                        channel_weight=.83+.045*(year-2023) if channel=='Online' else 1.17
+                        sold=max(1,round(base*weight*seasonal*growth*direction*channel_weight*rng.uniform(.85,1.15)))
+                        returns=round(sold*min(.45,return_base*(1.3 if channel=='Online' else .68)*rng.uniform(.8,1.2)))
+                        net_units=sold-returns
+                        available=max(sold,round(sold/rng.uniform(.66,.93)))
+                        unit_price=round(price*(1-.12 if month in [1,7] else 1),2)
+                        net_sales=round(net_units*unit_price,2)
+                        cogs=round(net_units*cost,2)
+                        rows.append(dict(month=f'{year}-{month:02d}-01',category=category,colour=colour,channel=channel,
+                          available_units=available,units_sold=sold,units_returned=returns,net_units=net_units,
+                          ending_units=available-net_units,unit_price_eur=unit_price,unit_cost_eur=cost,
+                          net_sales_eur=net_sales,cogs_eur=cogs,gross_profit_eur=round(net_sales-cogs,2),data_origin='SYNTHETIC'))
+    return pd.DataFrame(rows)
+
+
+def history_kpis(frame):
+    sales=float(frame.net_sales_eur.sum());profit=float(frame.gross_profit_eur.sum())
+    sold=int(frame.units_sold.sum());returned=int(frame.units_returned.sum());available=int(frame.available_units.sum())
+    net_units=sold-returned
+    return dict(sales=sales,profit=profit,sold=sold,returns=returned,net_units=net_units,
+        return_rate=returned/sold if sold else 0.,margin=profit/sales if sales else 0.,
+        sell_through=net_units/available if available else 0.)
+
+
+def historical_dashboard():
+    history=synthetic_history()
+    history['date']=pd.to_datetime(history.month)
+    st.subheader('From research to commercial questions.')
+    st.info('SIMULATED DATA · January 2023–November 2026. All sales, inventory and returns below are fictional teaching data. They are not actual BARCINO results, an AI forecast or evidence that the project works.')
+    a,b,c=st.columns([1,1.7,1.1])
+    year=a.selectbox('Year',[2026,2025,2024,2023],key='history_year')
+    categories=b.multiselect('Categories',sorted(history.category.unique()),default=sorted(history.category.unique()),key='history_categories')
+    channel=c.selectbox('Channel',['All channels','Online','Stores'],key='history_channel')
+    max_month=11 if year==2026 else 12
+    months=st.slider('Months included',1,max_month,(1,max_month),key=f'history_months_{year}')
+    base=history[history.category.isin(categories)]
+    if channel!='All channels':base=base[base.channel==channel]
+    base=base[base.date.dt.month.between(*months)]
+    selected=base[base.date.dt.year==year].copy()
+    previous=base[base.date.dt.year==year-1].copy()
+    if selected.empty:
+        st.write('Select at least one category to explore the dataset.');return
+    current=history_kpis(selected);prior=history_kpis(previous)
+    def growth(key):
+        return f"{(current[key]/prior[key]-1)*100:+.1f}% vs same months in {year-1}" if prior[key] else None
+    a,b,c,d=st.columns(4)
+    a.metric('Net sales · simulated',f"€{current['sales']:,.0f}",delta=growth('sales'))
+    b.metric('Net units · simulated',f"{current['net_units']:,}",delta=growth('net_units'))
+    c.metric('Gross margin',f"{current['margin']:.1%}",delta=f"{(current['margin']-prior['margin'])*100:+.1f} pp" if not previous.empty else None)
+    d.metric('Return rate',f"{current['return_rate']:.1%}",delta=f"{(current['return_rate']-prior['return_rate'])*100:+.1f} pp" if not previous.empty else None,delta_color='inverse')
+    st.caption('Previous-year comparisons use the same months, categories and channel. 2026 ends in November. Gross margin excludes operating costs; net units deduct fully refunded returns.')
+
+    def style(chart):
+        return chart.configure_view(stroke=None).configure_axis(labelColor='#555',titleColor='#555',gridColor='#e3e3df').configure_legend(labelColor='#555',titleColor='#555').properties(height=260)
+    left,right=st.columns([1.5,1])
+    with left:
+        st.markdown('**Net sales over time**')
+        comp=pd.concat([selected,previous]).groupby(['month'],as_index=False).net_sales_eur.sum()
+        comp['year']=pd.to_datetime(comp.month).dt.year.astype(str)
+        comp['month_number']=pd.to_datetime(comp.month).dt.month
+        years=[str(year)]+([str(year-1)] if not previous.empty else [])
+        chart=alt.Chart(comp).mark_line(point=True,strokeWidth=2).encode(
+            x=alt.X('month_number:O',title='Month'),y=alt.Y('net_sales_eur:Q',title='Net sales (€)',axis=alt.Axis(format='~s')),
+            color=alt.Color('year:N',title='Year',scale=alt.Scale(domain=years,range=['#151515','#a4a4a0'][:len(years)])),
+            tooltip=[alt.Tooltip('year:N',title='Year'),alt.Tooltip('month_number:O',title='Month'),alt.Tooltip('net_sales_eur:Q',title='Net sales (€)',format=',.2f')])
+        st.altair_chart(style(chart),width='stretch')
+    grouped=selected.groupby('category',as_index=False)[['net_sales_eur','gross_profit_eur','net_units','units_sold','units_returned','available_units']].sum()
+    grouped['margin_pct']=100*grouped.gross_profit_eur/grouped.net_sales_eur
+    grouped['sell_through_pct']=100*grouped.net_units/grouped.available_units
+    grouped['return_rate_pct']=100*grouped.units_returned/grouped.units_sold
+    with right:
+        st.markdown('**Category contribution**')
+        chart=alt.Chart(grouped).mark_bar(color='#373735',cornerRadiusEnd=1).encode(
+            x=alt.X('net_sales_eur:Q',title='Net sales (€)',axis=alt.Axis(format='~s')),y=alt.Y('category:N',sort='-x',title=None),
+            tooltip=[alt.Tooltip('category:N'),alt.Tooltip('net_sales_eur:Q',format=',.2f'),alt.Tooltip('margin_pct:Q',format='.1f',title='Gross margin (%)')])
+        st.altair_chart(style(chart),width='stretch')
+    left,right=st.columns([1.5,1])
+    with left:
+        st.markdown('**Colour mix · share of net units**')
+        colour=selected.groupby(['month','colour'],as_index=False).net_units.sum()
+        colour['share']=colour.net_units/colour.groupby('month').net_units.transform('sum')
+        chart=alt.Chart(colour).mark_line(point=True,strokeWidth=2).encode(
+            x=alt.X('month:T',title='Month',axis=alt.Axis(format='%b')),y=alt.Y('share:Q',title='Share of net units',axis=alt.Axis(format='.0%')),
+            color=alt.Color('colour:N',scale=alt.Scale(domain=['Black','Ecru','Blue','Olive'],range=['#161616','#aaa598','#727f90','#727966']),title='Colour'),
+            tooltip=[alt.Tooltip('month:T',format='%b %Y'),alt.Tooltip('colour:N'),alt.Tooltip('share:Q',format='.1%')])
+        st.altair_chart(style(chart),width='stretch')
+        st.caption('The simulator deliberately increases olive demand and reduces blue demand over years. This chart illustrates analysis; it does not discover or validate a real fashion trend. Category mix can also change colour shares.')
+    with right:
+        st.markdown('**Returns by channel**')
+        returns=selected.groupby('channel',as_index=False)[['units_sold','units_returned']].sum()
+        returns['rate']=returns.units_returned/returns.units_sold
+        chart=alt.Chart(returns).mark_bar(color='#7c7c78',size=45).encode(
+            x=alt.X('channel:N',title=None),y=alt.Y('rate:Q',title='Returned / sold units',axis=alt.Axis(format='.0%')),
+            tooltip=[alt.Tooltip('channel:N'),alt.Tooltip('rate:Q',format='.1%'),alt.Tooltip('units_sold:Q'),alt.Tooltip('units_returned:Q')])
+        st.altair_chart(style(chart),width='stretch')
+
+    st.subheader('Questions for the buying meeting')
+    st.caption('Calculated from the selected synthetic rows with fixed rules. These are decision prompts, not LLM answers, causal findings or demand forecasts.')
+    high=grouped.sort_values('sell_through_pct',ascending=False).iloc[0]
+    risky=grouped.sort_values('return_rate_pct',ascending=False).iloc[0]
+    low=grouped.sort_values('margin_pct').iloc[0]
+    a,b,c=st.columns(3)
+    with a:
+        st.markdown('**Review replenishment**')
+        st.write(f"{high['category']}: {high['sell_through_pct']:.1f}% net sell-through in this simulation.")
+        st.caption('Check lead times, remaining stock and future demand before ordering. The rule selects the highest weighted sell-through.')
+    with b:
+        st.markdown('**Investigate returns**')
+        st.write(f"{risky['category']}: {risky['return_rate_pct']:.1f}% returned units in this simulation.")
+        st.caption('Check fit, quality and return reasons before expanding the range. The rule selects the highest weighted return rate.')
+    with c:
+        st.markdown('**Question the margin**')
+        st.write(f"{low['category']}: {low['margin_pct']:.1f}% gross margin in this simulation.")
+        st.caption('Review costs and discounting, then consider customer demand. The rule selects the lowest weighted gross margin.')
+    with st.expander('Definitions, simulation assumptions and underlying rows'):
+        st.write('Net units = units sold − returned units. Net sales = net units × realised unit price. Gross profit = net sales − cost of net units sold. Gross margin = total gross profit / total net sales. Return rate = total returned / total sold units. Net sell-through = net units / available units. All rates use totals, not averages of row percentages.')
+        st.write('Rows are independent monthly merchandise cohorts: available units = starting stock plus receipts for that cohort. Inventory is not carried forward between rows. Returns are fully refunded and assumed resalable. This simplified dataset has no customer-level personal data. VAT, operating costs and return-processing costs are excluded.')
+        st.write('Fixed seed: 2741. Planted assumptions include seasonality, 7% yearly volume growth, a colour-mix shift, higher online returns and January/July discounts. The data are generated by rules, not learned from customers. These assumptions cannot validate the commercial benefits of AI.')
+        st.write('The research chatbot still answers from the publication collection only; it does not automatically read these sales rows. Compare the two views with human judgement. This dashboard is descriptive analytics, not a trained forecasting model.')
+        st.dataframe(selected.drop(columns='date'),hide_index=True,width='stretch')
+    st.download_button('Download selected simulated data',selected.drop(columns='date').to_csv(index=False),'barcino_simulated_selection.csv','text/csv')
+    st.download_button('Download complete simulated history',history.drop(columns='date').to_csv(index=False),'barcino_simulated_history_2023_2026.csv','text/csv')
 
 if setting('APP_PASSWORD'):
     if not st.session_state.get('authenticated'):
@@ -165,7 +316,9 @@ with st.sidebar:
 st.markdown('''<div class="masthead"><div class="brand">BARCINO</div><div class="masthead-note">Trend intelligence<br>Barcelona · Design research studio</div></div>
 <div class="hero"><div class="hero-copy"><div class="eyebrow">A perspective for your next collection</div><h1>Read the signals.<br>Design what follows.</h1><p>Explore fashion research. Trace every insight to its source. Make the collection your own.</p></div><div class="metal" aria-hidden="true"><div class="metal-label">RESEARCH / INTERPRET / CREATE</div></div></div>''',unsafe_allow_html=True)
 st.markdown(f'<div class="source-strip"><span>{len(sources)} selected publications</span><span>2025–2026 source collection</span><span>Human-led decisions</span></div>',unsafe_allow_html=True)
-chat,library,studio=st.tabs(['Research','Source library','Studio tools'])
+dashboard,chat,library,studio=st.tabs(['Decision dashboard','Research','Source library','Studio tools'])
+with dashboard:
+    historical_dashboard()
 with studio:
     evaluate,setup=st.tabs(['Testing & evidence','Setup & limitations'])
 with chat:
