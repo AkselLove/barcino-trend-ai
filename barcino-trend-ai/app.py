@@ -8,9 +8,52 @@ from openai import OpenAI, APIError
 from rag import (Source,REFUSAL,DEFAULT_MODEL,EMBED_MODEL,RATES,PRICE_DATE,PRICE_URL,
                  SYSTEM,VERIFY_SYSTEM,build_store,answer_question,extract_text,validate_source,source_fingerprint)
 ROOT=Path(__file__).parent
-st.set_page_config(page_title='BARCINO | Trend Intelligence',page_icon='◈',layout='wide')
+st.set_page_config(page_title='BARCINO | Trend Intelligence',page_icon='◈',layout='wide',initial_sidebar_state='collapsed')
 st.markdown('''<style>
-.block-container{max-width:1180px;padding-top:2rem}h1{font-family:Georgia,serif;font-weight:400!important;letter-spacing:-.05em;font-size:3.5rem!important}h2,h3{font-weight:500!important}div.stButton>button,div.stDownloadButton>button{border-radius:0!important}div[data-testid="stMetric"]{border-top:1px solid #bbb;padding-top:12px}.brand{font-family:Georgia,serif;letter-spacing:-.07em;font-size:2rem}.eyebrow{letter-spacing:.18em;font-size:.75rem;color:#666}blockquote{font-size:.95rem}
+:root {color-scheme:light;--ink:#121212;--paper:#f8f8f6;--line:#d6d6d3;--silver:#aeafad;}
+.stApp,[data-testid="stAppViewContainer"],.main {background:var(--paper)!important;color:var(--ink)!important;}
+[data-testid="stHeader"] {background:transparent!important;}
+.block-container {max-width:1180px;padding:2rem 3rem 4rem;}
+[data-testid="stSidebar"] {background:#ededeb!important;border-right:1px solid var(--line);}
+[data-testid="stSidebar"] * {color:var(--ink);}
+.stApp p,.stApp label,.stApp h1,.stApp h2,.stApp h3 {color:var(--ink);}
+h1,h2,h3 {font-weight:400!important;}
+h2 {font-family:Georgia,'Times New Roman',serif!important;letter-spacing:-.03em;font-size:2rem!important;}
+h3 {font-size:1.2rem!important;}
+[data-testid="stCaptionContainer"] p {color:#626262!important;}
+.brand {font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:2.6rem;letter-spacing:-.09em;}
+.masthead {display:flex;align-items:center;justify-content:space-between;border-top:1px solid #222;border-bottom:1px solid #222;padding:16px 0;margin:0 0 24px;gap:20px;}
+.masthead .brand {font-size:3.2rem;line-height:1;}
+.masthead-note {text-align:right;font-size:12px;letter-spacing:.13em;line-height:1.8;text-transform:uppercase;}
+.hero {display:grid;grid-template-columns:1.4fr 1fr;min-height:290px;background:#151515;color:white;overflow:hidden;}
+.hero-copy {padding:38px;position:relative;z-index:1;}
+.eyebrow {font-size:12px;letter-spacing:.17em;text-transform:uppercase;line-height:1.6;}
+.hero h1 {font-family:Georgia,'Times New Roman',serif!important;color:#fafafa!important;font-size:clamp(36px,4.7vw,65px)!important;font-weight:400!important;line-height:1.02!important;letter-spacing:-.055em;padding:19px 0 17px!important;margin:0!important;}
+.hero-copy p {color:#c6c6c4!important;font-size:15px;max-width:370px;line-height:1.6;margin:0;}
+.metal {position:relative;background:repeating-linear-gradient(118deg,transparent 0 1px,#ffffff08 2px 3px),linear-gradient(115deg,#171717 0%,#6a6b69 20%,#e0e0dd 35%,#737471 43%,#252625 60%,#c4c5c1 79%,#424341 100%);}
+.metal:before {content:"";position:absolute;inset:23px;border:1px solid #ffffff50;}
+.metal-label {position:absolute;bottom:40px;left:40px;color:white;font-size:12px;letter-spacing:.2em;}
+.source-strip {display:flex;justify-content:space-between;gap:16px;padding:17px 0 22px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#555;}
+[data-baseweb="tab-list"] {gap:28px;background:transparent!important;border-bottom:1px solid var(--line);}
+button[data-baseweb="tab"] {color:#666!important;background:transparent!important;padding:12px 0!important;font-size:14px!important;}
+button[data-baseweb="tab"][aria-selected="true"] {color:#111!important;}
+[data-baseweb="tab-highlight"] {background:#111!important;height:1px!important;}
+[data-testid="stForm"] {border:1px solid var(--line)!important;border-radius:0!important;background:white;padding:22px;}
+[data-baseweb="input"],[data-baseweb="textarea"],[data-baseweb="select"]>div {background:#fff!important;color:#111!important;border-color:var(--line)!important;border-radius:0!important;}
+input,textarea {background:#fff!important;color:#111!important;caret-color:#111!important;}
+[data-baseweb="select"] * {color:#111!important;}
+div.stButton>button,div.stDownloadButton>button,[data-testid="stFormSubmitButton"] button {border-radius:0!important;background:#fff!important;color:#111!important;border:1px solid #9a9a96!important;font-size:14px;}
+[data-testid="stFormSubmitButton"] button {background:#161616!important;color:white!important;border-color:#161616!important;padding:10px 24px!important;}
+button:disabled {opacity:.45!important;}
+[data-testid="stMetric"] {border-top:1px solid var(--line);padding-top:12px;}
+[data-testid="stMetricValue"] {color:#111!important;}
+[data-testid="stExpander"] {border-color:var(--line)!important;border-radius:0!important;}
+.stApp a {color:#333;}
+.research-intro {padding:22px 0 8px;}
+.research-intro h2 {margin-bottom:8px;}
+.research-intro p {font-size:15px;line-height:1.65;color:#555!important;max-width:660px;}
+.stApp .studio-footer {margin:30px 0 0;border-top:1px solid var(--line);padding:17px 0;color:#666;font-size:12px;line-height:1.6;letter-spacing:.04em;}
+@media(max-width:700px){.block-container{padding:1rem 1.2rem 3rem;}.hero{grid-template-columns:1fr;}.hero-copy{padding:26px;}.metal{height:110px;}.metal-label{bottom:25px;left:25px;}.masthead .brand{font-size:2.4rem;}.masthead-note{font-size:10px;}.source-strip{font-size:10px;letter-spacing:.03em;gap:6px;}}
 </style>''',unsafe_allow_html=True)
 
 def setting(key,default=''):
@@ -103,41 +146,46 @@ def display_result(r,key):
 
 with st.sidebar:
     st.markdown('<div class="brand">BARCINO</div>',unsafe_allow_html=True)
-    st.caption('DESIGN RESEARCH STUDIO')
-    st.write('Evidence first. Human creativity always.')
+    st.caption('STUDIO SETTINGS')
     st.divider()
-    st.write('**API:** '+('Configured' if configured else 'Not configured'))
-    st.write(f'**Model:** {model}')
-    st.write(f'**Sources:** {len(sources)}')
-    st.write('**Index:** '+('Ready' if ready_store() else 'Build required'))
-    top_k=st.slider('Retrieved chunks',3,10,6)
-    minimum=st.slider('Minimum similarity',0.0,0.8,.25,.05,help='Experimental retrieval filter, not model confidence. Tune using held-out tests; increasing it can cause false refusals.')
+    st.write('**Connection:** '+('API configured' if configured else 'API key required'))
+    st.write('**Library:** '+str(len(sources))+' sources')
+    st.write('**Research index:** '+('Ready' if ready_store() else 'Not built'))
     consent=st.checkbox('I may send the selected source text and questions to the API provider.',help='Only upload documents you may use. Do not upload personal or confidential company data without appropriate permission.')
     if st.button('Build / rebuild knowledge index',disabled=not configured or not sources or not consent,width='stretch'):build()
-    if st.session_state.index_usage:
-        u=st.session_state.index_usage;st.caption(f"Last index: {u['embedding_tokens']} embedding tokens · ~${u['estimated_usd']:.6f}")
-    st.caption(f'Session questions: {st.session_state.questions_used}/{limit}. Cloud sessions are temporary. Export evidence before closing.')
-    if not configured:st.info('The interface and source library work now. Real AI answers need your API key in Secrets. No simulated answers are shown.')
+    with st.expander('Advanced retrieval settings'):
+        top_k=st.slider('Retrieved chunks',3,10,6)
+        minimum=st.slider('Minimum similarity',0.0,0.8,.25,.05,help='Experimental retrieval filter, not model confidence. Tune using held-out tests; increasing it can cause false refusals.')
+        st.caption('Model: '+model)
+        if st.session_state.index_usage:
+            u=st.session_state.index_usage;st.caption(f"Last index: {u['embedding_tokens']} embedding tokens · ~${u['estimated_usd']:.6f}")
+    st.caption(f'Session questions: {st.session_state.questions_used}/{limit}. Export evidence before closing.')
+    if not configured:st.info('Real AI answers need your API key in Streamlit Secrets. You can explore the library now; no simulated answers are shown.')
 
-st.markdown('<div class="eyebrow">BARCELONA / FASHION TREND ANALYSIS MVP</div>',unsafe_allow_html=True)
-st.title('Signals. Sources. Perspective.')
-st.write('Ask questions about the selected fashion publications. Inspect the evidence before turning a signal into a collection decision.')
-chat,library,evaluate,setup=st.tabs(['Research assistant','Source library','Testing & evidence','Setup & limitations'])
+st.markdown('''<div class="masthead"><div class="brand">BARCINO</div><div class="masthead-note">Trend intelligence<br>Barcelona · Design research studio</div></div>
+<div class="hero"><div class="hero-copy"><div class="eyebrow">A perspective for your next collection</div><h1>Read the signals.<br>Design what follows.</h1><p>Explore fashion research. Trace every insight to its source. Make the collection your own.</p></div><div class="metal" aria-hidden="true"><div class="metal-label">RESEARCH / INTERPRET / CREATE</div></div></div>''',unsafe_allow_html=True)
+st.markdown(f'<div class="source-strip"><span>{len(sources)} selected publications</span><span>2025–2026 source collection</span><span>Human-led decisions</span></div>',unsafe_allow_html=True)
+chat,library,studio=st.tabs(['Research','Source library','Studio tools'])
+with studio:
+    evaluate,setup=st.tabs(['Testing & evidence','Setup & limitations'])
 with chat:
-    c1,c2,c3=st.columns(3)
-    c1.metric('Sources',len(sources));c2.metric('Stored chunks',len(st.session_state.store.chunks) if ready_store() else 0);c3.metric('Human-reviewed tests',len(st.session_state.ratings))
-    st.caption('Starter corpus: short paraphrased notes from real 2025–2026 fashion publications, not full articles. Source dates may be unverified; period and publication date are distinct.')
+    st.markdown('<div class="research-intro"><h2>What would you like to explore?</h2><p>Compare colour directions, explore silhouettes or question a trend. Name a season and year so the evidence stays relevant.</p></div>',unsafe_allow_html=True)
+    if not configured:
+        st.caption('Preview mode · Browse the library now. AI research becomes available when an API key is added in Streamlit Secrets.')
+    elif not ready_store():
+        st.caption('Open the studio settings in the top-left corner to allow source processing and build the research index.')
     examples=[q['question'] for q in questions[:4]]
-    choice=st.selectbox('Start with a research question', ['Write my own question']+examples)
+    choice=st.selectbox('Explore a starting point', ['Write my own question']+examples)
     with st.form('ask'):
-        q=st.text_area('Your question',value='' if choice=='Write my own question' else choice,max_chars=1500,placeholder='Which colours does Vogue identify for fall 2026?')
-        ask=st.form_submit_button('Ask the source collection',disabled=not ready_store() or not consent)
+        q=st.text_area('Your research question',value='' if choice=='Write my own question' else choice,max_chars=1500,placeholder='Which colours does Vogue identify for fall 2026?',height=110)
+        ask=st.form_submit_button('Explore the research',disabled=not ready_store() or not consent)
     if ask and q.strip():run(q)
     if st.session_state.history:
-        last=st.session_state.history[-1];st.subheader('Latest answer');st.write('**Question:** '+last['question']);display_result(last,'chat')
+        last=st.session_state.history[-1];st.subheader('Research perspective');st.write('**Question:** '+last['question']);display_result(last,'chat')
         with st.expander('Previous questions'):
             for r in reversed(st.session_state.history[:-1]):
                 st.write('**'+r['question']+'**');st.write(r['answer']);st.divider()
+    st.markdown('<div class="studio-footer">EVIDENCE FIRST. HUMAN CREATIVITY ALWAYS.<br>The starter collection contains short reading notes from linked publications, not full articles. Editorial and platform signals do not establish BARCINO customer demand.</div>',unsafe_allow_html=True)
 
 with library:
     st.subheader('Know what your model knows.')
