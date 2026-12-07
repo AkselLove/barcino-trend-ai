@@ -1,0 +1,6 @@
+streamlit==1.68.0
+openai==3.65.0
+faiss-cpu==1.16.1
+numpy==2.5.5
+pydantic==2.14.4
+pypdf==7.3.0
