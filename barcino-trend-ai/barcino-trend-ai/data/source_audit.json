@@ -1,0 +1,113 @@
+{
+  "review_date": "2026-12-07",
+  "reviewer": "AI-assisted comparison against retrieved publisher originals; team review still required",
+  "scope": "Short notes and listed metadata only, not full-text verification of each publication or independent validation of publisher claims. Analytical cautions are distinct from source claims.",
+  "team_review_completed": false,
+  "records": [
+    {
+      "source_id": "S01",
+      "url": "https://www.vogue.com/article/spring-color-trends-2026",
+      "checked_location": "Vogue article heading, byline and date; colour sections Cloud Dancer, Tomato, Emerald and Citrus Yellow.",
+      "outcome": "Note content supported by the selected passages.",
+      "status": "note_checked_against_selected_original_passages"
+    },
+    {
+      "source_id": "S02",
+      "url": "https://www.vogue.com/article/fall-winter-2025-color-trends",
+      "checked_location": "Vogue introduction and colour sections, by Cortne Bonilla, 12 August 2025.",
+      "outcome": "Note content and exact publication metadata supported.",
+      "status": "note_checked_against_selected_original_passages"
+    },
+    {
+      "source_id": "S03",
+      "url": "https://www.vogue.com/article/fall-2026-color-trends",
+      "checked_location": "Vogue heading/byline/date; introductory fall-colour overview and the peach/turquoise/burgundy discussion.",
+      "outcome": "Note content and exact publication metadata supported.",
+      "status": "note_checked_against_selected_original_passages"
+    },
+    {
+      "source_id": "S04",
+      "url": "https://www.vogue.com/article/spring-2026-fashion-trends",
+      "checked_location": "Vogue heading/byline/date, featured trend list and Literary Chic section.",
+      "outcome": "Replaced organisation-only byline and n.d. with Andrea Zendejas and 2026-06-18.",
+      "status": "corrected_after_original_check"
+    },
+    {
+      "source_id": "S05",
+      "url": "https://www.lyst.com/the-lyst-index/q1-25/",
+      "checked_location": "Lyst Q1-25 brand ranking and analysis; hottest products; 1300% ballet-sneaker and 412% flared-jean search statements.",
+      "outcome": "Claimed rankings/signals supported; exact publication date remains unestablished.",
+      "status": "note_checked_against_selected_original_passages"
+    },
+    {
+      "source_id": "S06",
+      "url": "https://www.lyst.com/the-lyst-index/q2-25/",
+      "checked_location": "Lyst Q2-25 rankings and analysis; Dune sandals; sports-shorts 78%, Chloé 33% and six-shoe statement.",
+      "outcome": "Claimed rankings/signals supported; exact publication date remains unestablished.",
+      "status": "note_checked_against_selected_original_passages"
+    },
+    {
+      "source_id": "S07",
+      "url": "https://www.lyst.com/the-lyst-index/q3-25/",
+      "checked_location": "Lyst Q3-25 visible brand ranking: Saint Laurent 1, COS 3 (+4), Loewe 8 (-6).",
+      "outcome": "Ranking facts supported. Rank-versus-style caveat is an analytical limitation, not an article quotation.",
+      "status": "note_checked_against_selected_original_passages"
+    },
+    {
+      "source_id": "S08",
+      "url": "https://www.lyst.com/the-lyst-index/q4-25/",
+      "checked_location": "Lyst Q4-25 visible brand ranking and methodology; brand entries 1, 2, 3, 11, 19, 20.",
+      "outcome": "Corrected unsupported previous Chloé/Totême ranking claims. Current visible entries are Chloé 11, Nike 19 and Jacquemus 20.",
+      "status": "corrected_after_original_check"
+    },
+    {
+      "source_id": "S09",
+      "url": "https://www.lyst.com/the-lyst-index/q1-26/",
+      "checked_location": "Lyst Q1-26 methodology and Hottest Products entries 1–2.",
+      "outcome": "Product ranks and Desire/Demand/Discovery methodology supported. Page also contains stale-looking duplicate blocks; use the quarter-labelled lists.",
+      "status": "note_checked_against_selected_original_passages"
+    },
+    {
+      "source_id": "S10",
+      "url": "https://www.lyst.com/the-lyst-index/q2-26/",
+      "checked_location": "Lyst Q2-26 methodology, narrative and Hottest Products entries 1–2.",
+      "outcome": "Product ranks and methodology supported. Use the quarter-labelled lists, not duplicate generic template blocks.",
+      "status": "note_checked_against_selected_original_passages"
+    },
+    {
+      "source_id": "S11",
+      "url": "https://www.lyst.com/the-lyst-index/Q3-26/",
+      "checked_location": "Lyst Q3-26 methodology and Hottest Products entries 1–2; URL is case-sensitive.",
+      "outcome": "Product ranks and methodology supported. Keep the original /Q3-26/ URL.",
+      "status": "note_checked_against_selected_original_passages"
+    },
+    {
+      "source_id": "S12",
+      "url": "https://newsroom.pinterest.com/news/pinterest-predicts-nonconformity-self-preservation-and-escapism-drive-21-trends-for-2026/",
+      "checked_location": "Pinterest Newsroom announcement dated 9 December 2025; three themes and the 42% survey statement.",
+      "outcome": "Content and date supported; original URL redirects to the publisher’s en-gb version.",
+      "status": "note_checked_against_selected_original_passages"
+    },
+    {
+      "source_id": "S13",
+      "url": "https://business.pinterest.com/pdf/pinterest-predicts/2026-trend-report/?preview=true",
+      "checked_location": "Pinterest Predicts 2026 PDF, cover/introduction and page 4 Afrohemian Decor section.",
+      "outcome": "The selected note describes home decor accurately; it is deliberately not relabelled as apparel demand.",
+      "status": "note_checked_against_selected_original_passages"
+    },
+    {
+      "source_id": "S14",
+      "url": "https://www.mckinsey.com/~/media/mckinsey/industries/retail/our%20insights/state%20of%20fashion/2026/the-state-of-fashion-2026.pdf",
+      "checked_location": "BoF-McKinsey report executive summary, printed pages 6–7.",
+      "outcome": "The specific industry-level themes in the short note are supported; this is not verification of the full 143-page report.",
+      "status": "note_checked_against_selected_original_passages"
+    },
+    {
+      "source_id": "S15",
+      "url": "https://www.mckinsey.com/featured-insights/mckinsey-live/webinars/the-state-of-fashion-trends-that-matter-in-2025",
+      "checked_location": "McKinsey Live webinar page summary, especially opportunity bullets and final technology paragraph.",
+      "outcome": "Removed a more specific discovery/forecasting/inventory phrase not explicitly established in the summary; narrowed to the actual discussion.",
+      "status": "corrected_after_original_check"
+    }
+  ]
+}
