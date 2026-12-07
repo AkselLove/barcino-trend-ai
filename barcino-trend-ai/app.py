@@ -316,7 +316,7 @@ with st.sidebar:
 st.markdown('''<div class="masthead"><div class="brand">BARCINO</div><div class="masthead-note">Trend intelligence<br>Barcelona · Design research studio</div></div>
 <div class="hero"><div class="hero-copy"><div class="eyebrow">A perspective for your next collection</div><h1>Read the signals.<br>Design what follows.</h1><p>Explore fashion research. Trace every insight to its source. Make the collection your own.</p></div><div class="metal" aria-hidden="true"><div class="metal-label">RESEARCH / INTERPRET / CREATE</div></div></div>''',unsafe_allow_html=True)
 st.markdown(f'<div class="source-strip"><span>{len(sources)} selected publications</span><span>2025–2026 source collection</span><span>Human-led decisions</span></div>',unsafe_allow_html=True)
-dashboard,chat,library,studio=st.tabs(['Decision dashboard','Research','Source library','Studio tools'])
+chat,dashboard,library,studio=st.tabs(['Research','Decision dashboard','Source library','Studio tools'])
 with dashboard:
     historical_dashboard()
 with studio:

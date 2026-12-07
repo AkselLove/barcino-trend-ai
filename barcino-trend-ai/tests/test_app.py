@@ -20,7 +20,7 @@ def test_app_starts_without_api_and_does_not_fake_results():
 
 def test_source_selection_and_restore_work_without_api():
     app=AppTest.from_file(str(APP),default_timeout=30).run()
-    app.multiselect[0].set_value(['S01','S02'])
+    next(m for m in app.multiselect if m.label=='Select sources for the next index build').set_value(['S01','S02'])
     next(b for b in app.button if b.label=='Keep selected sources only').click().run()
     assert not app.exception
     assert len(app.session_state.sources)==2
