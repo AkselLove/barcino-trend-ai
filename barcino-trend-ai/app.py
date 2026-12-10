@@ -46,6 +46,7 @@ input,textarea {background:#fff!important;color:#111!important;caret-color:#111!
 [data-baseweb="select"] * {color:#111!important;}
 div.stButton>button,div.stDownloadButton>button,[data-testid="stFormSubmitButton"] button {border-radius:0!important;background:#fff!important;color:#111!important;border:1px solid #9a9a96!important;font-size:14px;}
 [data-testid="stFormSubmitButton"] button {background:#161616!important;color:white!important;border-color:#161616!important;padding:10px 24px!important;}
+.stApp [data-testid="stFormSubmitButton"] button p,.stApp [data-testid="stFormSubmitButton"] button * {color:#fff!important;}
 button:disabled {opacity:.45!important;}
 [data-testid="stMetric"] {border-top:1px solid var(--line);padding-top:12px;}
 [data-testid="stMetricValue"] {color:#111!important;}
