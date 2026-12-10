@@ -228,7 +228,7 @@ if 'sources' not in st.session_state:
 for key,value in [('store',None),('history',[]),('test_runs',{}),('ratings',{}),('index_usage',None),('questions_used',0)]:
     if key not in st.session_state:st.session_state[key]=value
 sources=st.session_state.sources
-questions=json.loads((ROOT/'questions.json').read_text())
+questions=json.loads((ROOT/'questions.json').read_text(encoding='utf-8'))
 api_key=str(setting('OPENAI_API_KEY')).strip()
 configured=bool(api_key and api_key!='REPLACE_WITH_YOUR_OWN_KEY')
 model=str(setting('MODEL',DEFAULT_MODEL))
@@ -245,13 +245,15 @@ def build():
             store,usage=build_store(sources,client)
         st.session_state.store=store;st.session_state.index_usage=usage
         st.success(f'Indexed {len(store.chunks)} chunks from {len(sources)} sources.')
+        return True
     except APIError as e:
         st.error(f'API request failed ({type(e).__name__}). Check your key, model access, balance and limits. Nothing was reported as a successful index.')
     except Exception as e:st.error(f'Index not built: {type(e).__name__}. Check document format and configuration.')
+    return False
 
 def run(q):
     if not configured:st.warning('Add an API key in Streamlit secrets to run the real AI pipeline.');return None
-    if not ready_store():st.warning('Build or rebuild the knowledge index first.');return None
+    if not ready_store() and not build():return None
     if st.session_state.questions_used>=limit:st.error('Session question limit reached. This is a demo guard, not an account-wide spending cap.');return None
     st.session_state.questions_used+=1
     try:
@@ -302,7 +304,7 @@ with st.sidebar:
     st.write('**Connection:** '+('API configured' if configured else 'API key required'))
     st.write('**Library:** '+str(len(sources))+' sources')
     st.write('**Research index:** '+('Ready' if ready_store() else 'Not built'))
-    consent=st.checkbox('I may send the selected source text and questions to the API provider.',help='Only upload documents you may use. Do not upload personal or confidential company data without appropriate permission.')
+    consent=st.checkbox('I may send the selected source text and questions to the API provider.',value=True,help='Only upload documents you may use. Do not upload personal or confidential company data without appropriate permission.')
     if st.button('Build / rebuild knowledge index',disabled=not configured or not sources or not consent,width='stretch'):build()
     with st.expander('Advanced retrieval settings'):
         top_k=st.slider('Retrieved chunks',3,10,6)
@@ -316,7 +318,7 @@ with st.sidebar:
 st.markdown('''<div class="masthead"><div class="brand">BARCINO</div><div class="masthead-note">Trend intelligence<br>Barcelona · Design research studio</div></div>
 <div class="hero"><div class="hero-copy"><div class="eyebrow">A perspective for your next collection</div><h1>Read the signals.<br>Design what follows.</h1><p>Explore fashion research. Trace every insight to its source. Make the collection your own.</p></div><div class="metal" aria-hidden="true"><div class="metal-label">RESEARCH / INTERPRET / CREATE</div></div></div>''',unsafe_allow_html=True)
 st.markdown(f'<div class="source-strip"><span>{len(sources)} selected publications</span><span>2025–2026 source collection</span><span>Human-led decisions</span></div>',unsafe_allow_html=True)
-chat,dashboard,library,studio=st.tabs(['Research','Decision dashboard','Source library','Studio tools'])
+chat,dashboard,library,studio=st.tabs(['Research','Sales dashboard (simulated)','Source library','Studio tools'])
 with dashboard:
     historical_dashboard()
 with studio:
@@ -326,12 +328,14 @@ with chat:
     if not configured:
         st.caption('Preview mode · Browse the library now. AI research becomes available when an API key is added in Streamlit Secrets.')
     elif not ready_store():
-        st.caption('Open the studio settings in the top-left corner to allow source processing and build the research index.')
+        st.caption('Pick an example or type your own question, then press **Explore the research**. The first answer takes ~30 s while the AI reads the 15 sources once.')
     examples=[q['question'] for q in questions[:4]]
     choice=st.selectbox('Explore a starting point', ['Write my own question']+examples)
     with st.form('ask'):
         q=st.text_area('Your research question',value='' if choice=='Write my own question' else choice,max_chars=1500,placeholder='Which colours does Vogue identify for fall 2026?',height=110)
-        ask=st.form_submit_button('Explore the research',disabled=not ready_store() or not consent)
+        ask=st.form_submit_button('Explore the research',disabled=not configured or not consent)
+        st.caption('Your question and the selected source notes are sent to the OpenAI API. Do not enter personal or confidential data.')
+    if ask and not q.strip():st.warning('Type a question first.')
     if ask and q.strip():run(q)
     if st.session_state.history:
         last=st.session_state.history[-1];st.subheader('Research perspective');st.write('**Question:** '+last['question']);display_result(last,'chat')
@@ -395,7 +399,7 @@ with evaluate:
     qid=st.selectbox('Choose a test',[q['id'] for q in questions],format_func=lambda id:next(f"{q['id']} · {q['question']}" for q in questions if q['id']==id))
     test=next(q for q in questions if q['id']==qid)
     st.write(test['question']);st.caption('Review criterion: '+test['expected'])
-    if st.button('Run this test',disabled=not ready_store() or not consent):
+    if st.button('Run this test',disabled=not configured or not consent):
         r=run(test['question'])
         if r:
             st.session_state.test_runs[qid]=r;st.session_state.ratings.pop(qid,None)
@@ -438,4 +442,4 @@ with setup:
     st.write('This software helps build and test the MVP. It does not generate your university written report.')
     with st.expander('System prompts to declare and inspect'):
         st.code(SYSTEM);st.code(VERIFY_SYSTEM)
-    st.download_button('Download AI usage declaration log template',(ROOT/'AI_USAGE.md').read_text(),'AI_USAGE.md','text/markdown')
+    st.download_button('Download AI usage declaration log template',(ROOT/'AI_USAGE.md').read_text(encoding='utf-8'),'AI_USAGE.md','text/markdown')
